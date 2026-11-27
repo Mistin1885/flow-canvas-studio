@@ -16,8 +16,7 @@ function toggleBranch(id) {
   setHash(id)
 }
 
-export function renderFoldControls(card, item, flow, title) {
-  const node = graphModel.nodes[item.id]
+export function renderFoldControls(card, item, flow, title, node = graphModel.nodes[item.id]) {
   const frame = isFrameNode(node) && node.frameMembers?.length > 0
   const multiple = [item.hasBranch, flow, frame].filter(Boolean).length > 1
   const captions = { 'frame-toggle': '框內', 'branch-toggle': '後續', 'flow-toggle': '子流程' }

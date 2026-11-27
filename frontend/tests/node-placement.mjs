@@ -1,9 +1,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { gridStep, overlapsAt, snapDrag, snappedDisplacement, dropPositions } from '../workbench/layout/nodePlacement.js'
+import { gridStep, overlapsAt, snapDrag, snappedDisplacement, dropPositions, viewportPlacement } from '../workbench/layout/nodePlacement.js'
 import { addNode } from '../workbench/graph/addNode.js'
 import { effectiveStyle } from '../workbench/appearance/schema.js'
 import { invalidatePeerStyles, peerStyle } from '../workbench/appearance/groupPalette.js'
+
+test('new cards center on the visible viewport after pan, zoom and size changes', () => {
+  for (const zoom of [0.2, 0.75, 1, 2.4]) {
+    for (const offset of [{ tx: -3400, ty: -1800 }, { tx: 2500, ty: 900 }]) {
+      for (const size of [{ w: 154, h: 64 }, { w: 280, h: 160 }]) {
+        const view = { width: 1100, height: 700, zoom, ...offset }
+        const pos = viewportPlacement(view, size)
+        assert.ok(Math.abs((pos.x + size.w / 2) * zoom + view.tx - view.width / 2) < 1e-8)
+        assert.ok(Math.abs((pos.y + size.h / 2) * zoom + view.ty - view.height / 2) < 1e-8)
+      }
+    }
+  }
+})
 
 test('drag anchors match the visible grid across zoom and reading sizes', () => {
   for (const zoom of [0.005, 0.35, 1, 2.4]) {

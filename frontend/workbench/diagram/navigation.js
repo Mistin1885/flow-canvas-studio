@@ -112,7 +112,8 @@ function updateNav() {
     b.classList.toggle('active', diagramState.selected?.path.includes(b.dataset.nav))
 }
 
-function go(id, center = false) {
+function go(id, center = false, { keepView = false } = {}) {
+  const inspectorOpen = $('inspector').classList.contains('open')
   if (!graphModel.nodes[id]) return
   if (hiddenGroups.delete(graphModel.nodes[id].group)) {
     renderGroupPanel()
@@ -125,7 +126,8 @@ function go(id, center = false) {
   const i = diagramState.instanceMap.get(id)
   if (i) {
     select(i.key)
-    centerInstance(i)
+    if (keepView) $('inspector').classList.toggle('open', inspectorOpen)
+    else centerInstance(i)
   }
   $('search-results').hidden = true
   $('search').setAttribute('aria-expanded', 'false')

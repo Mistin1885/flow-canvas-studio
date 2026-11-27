@@ -35,3 +35,11 @@ export function dropPositions(roots, delta, obstacles, isFrame) {
   }
   return positions
 }
+
+// Convert the visible canvas center to the top-left of a measured card.
+export function viewportPlacement(view, size) {
+  return {
+    x: (view.width / 2 - view.tx) / view.zoom - size.w / 2,
+    y: (view.height / 2 - view.ty) / view.zoom - size.h / 2,
+  }
+}

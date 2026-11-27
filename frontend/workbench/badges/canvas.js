@@ -40,9 +40,9 @@ function bindDrag(chip, card, name, side) {
   chip.onpointercancel = chip.onlostpointercapture = clear
 }
 
-export function renderBadges(card, node, interactive = true) {
+export function renderBadges(card, node, interactive = true, graph = graphModel.document) {
   for (const rail of card.querySelectorAll('.badge-rail')) rail.remove()
-  const styles = graphModel.document.badgeStyles
+  const styles = graph.badgeStyles
   for (const [name, side] of Object.entries(node.badges || {})) {
     let rail = card.querySelector('.badge-rail-' + side)
     if (!rail) {

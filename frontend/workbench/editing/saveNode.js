@@ -1,3 +1,4 @@
+import { placeNewNode } from './placeNewNode.js'
 import { applyTypeEdits } from '../modeling/nodeTypeDraft.js'
 import { typeDefinition } from '../modeling/nodeTypeCatalog.js'
 import { nodeTypes } from '../graph/nodeTypes.js'
@@ -105,10 +106,11 @@ function applyEditor() {
   if (nodeForm.adding) addNode(graph, n)
   if (differs('edges') || after.incoming.length || nodeForm.parent)
     applyEdgeEdits(graph, id, after, nodeForm.parent)
+  if (nodeForm.adding) placeNewNode(graph, n)
   if (!equalJson(graph, formGraph()))
-    publishForm(graph, { optionEdits, createdNode: nodeForm.adding ? id : undefined })
+    publishForm(graph, { optionEdits, ...(nodeForm.adding ? { createdNode: id, keepView: true, selection: id } : {}) })
   draftApplied()
-  if (graphModel.nodes[id]) go(id)
+  if (graphModel.nodes[id]) go(id, false, { keepView: nodeForm.adding })
   return id
 }
 
