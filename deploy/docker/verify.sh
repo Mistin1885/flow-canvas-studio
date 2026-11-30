@@ -23,6 +23,7 @@ fi
 export FLOW_E2E_ORIGIN="http://127.0.0.1:$FLOW_PORT" FLOW_E2E_COMPOSE_PROJECT="$project"
 if [[ ! -d frontend/node_modules/@playwright/test ]]; then npm ci --prefix frontend; fi
 node frontend/tests/autosave-queue.mjs
+node frontend/tests/offline-provenance.mjs
 if [[ -z "${CHROME_BIN:-}" ]] && command -v google-chrome >/dev/null; then export CHROME_BIN="$(command -v google-chrome)"; fi
 node frontend/tests/collaboration.mjs
 url="$FLOW_E2E_ORIGIN/api/catalog"

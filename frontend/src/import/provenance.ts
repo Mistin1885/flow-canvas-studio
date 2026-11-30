@@ -35,6 +35,15 @@ export async function exportDocument(snapshot: Snapshot): Promise<Graph> {
   return { ...graph, [marker]: manifest }
 }
 
+// Hash the confirmed baseline, not the optimistic canvas. Otherwise an edit
+// waiting for autosave would look unchanged when the offline file returns.
+export async function exportOfflineDocument(base: Snapshot, graph: Graph): Promise<Graph> {
+  const document = await exportDocument(base)
+  const { manifest } = unpackDocument(document)
+  if (!manifest) throw new Error('無法建立離線版本資訊，請使用 HTTPS 或 localhost 開啟網站後重試。')
+  return { ...graph, [marker]: manifest }
+}
+
 export function unpackDocument(graph: Graph): { graph: Graph; manifest?: Manifest } {
   const candidate = graph[marker] as Partial<Manifest> | null
   if (candidate?.format !== 'sha256-v1') return { graph }

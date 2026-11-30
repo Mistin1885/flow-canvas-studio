@@ -23,7 +23,7 @@ export function useCanvasSession(
   const [busy, setBusy] = useState(false)
   const current = useRef<Snapshot | null>(null)
   const [pending, setPending] = useState(false)
-  const actions = useRef({ submitReview: (_item: Draft) => {}, retry: () => {}, discard: () => {}, refreshTo: (_rev: number) => {} })
+  const actions = useRef({ submitReview: (_item: Draft) => {}, retry: () => {}, discard: () => {}, refreshTo: (_rev: number) => {}, exportBase: (): Snapshot | null => null })
   const cacheKey = 'flow-draft:' + identity + ':' + canvas.id
   useEffect(() => {
     if (!loaded) return
@@ -303,6 +303,7 @@ export function useCanvasSession(
       failure = '無法讀取本機草稿，請保留此分頁，暫勿清除瀏覽器資料。'
     }
     actions.current = {
+      exportBase: () => queue?.base ?? null,
       submitReview: item => {
         if (writing || exclusive || blocked?.awaitingConfirmation) return
         // The reviewed graph includes the full queue tail, not just its first request.

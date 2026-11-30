@@ -8,6 +8,7 @@ import { type useDisplayPreferences } from '../display/useDisplayPreferences'
 import { useCanvasSession } from './useCanvasSession'
 import type { Workbench } from './WorkbenchWindow'
 import { downloadJson } from '../import/file'
+import { exportOfflineDocument } from '../import/provenance'
 import { ImportDialog } from '../import/ImportDialog'
 import { DraftReview } from './DraftReview'
 import { ActivityDialog,useLastVisit } from './ActivityDialog'
@@ -83,9 +84,21 @@ export default function Editor({
       if (pending) { download(); return }
       void downloadJson(canvas.id).catch((e) => setExportError(errorText(e)))
     }
+    function exportHtml(event: Event) {
+      event.preventDefault()
+      setExportError('')
+      const base = actions.current.exportBase()
+      if (!base) { setExportError('畫布尚未就緒，請完成儲存或草稿處理後再下載 HTML。'); return }
+      const { graph, save } = (event as CustomEvent<{ graph: Graph; save: (graph: Graph) => void }>).detail
+      // Capture both sides now: edits and receipts may arrive while hashing.
+      void exportOfflineDocument(structuredClone(base), graph)
+        .then(save).catch(e => setExportError(errorText(e)))
+    }
+    win.addEventListener('studio-export-html', exportHtml)
     win.addEventListener('studio-export', exportFile)
     win.addEventListener('studio-import', show)
     return () => {
+      win.removeEventListener('studio-export-html', exportHtml)
       win.removeEventListener('studio-import', show)
       win.removeEventListener('studio-export', exportFile)
     }

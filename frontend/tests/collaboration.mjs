@@ -19,6 +19,7 @@ import { verifyStylePalette } from './style-palette.mjs'
 import { verifyNodeCreation } from './node-creation.mjs'
 import { verifyFormDrafts } from './form-drafts.mjs'
 import { verifyDraftReview } from './draft-review.mjs'
+import { verifyOfflineHtml } from './offline-html.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const data = await mkdtemp(join(tmpdir(), 'flow-canvas-e2e-'))
@@ -78,6 +79,7 @@ try {
   await verifyDraftReview(alice, bob)
   await verifyFormDrafts(alice, bob)
   await verifyImport(alice, bob, origin)
+  await verifyOfflineHtml(alice, bob, origin)
   await verifyLegacyEdits(alice, origin)
   await verifyNodeCreation(alice, bob, origin)
   await verifyStylePalette(alice, origin)
