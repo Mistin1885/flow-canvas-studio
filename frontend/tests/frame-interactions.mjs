@@ -20,8 +20,12 @@ export async function verifyFrameInteractions(alice, bob, origin) {
   }
   await expect(card(a, 'F')).toBeVisible()
   await a.locator('#canvas-edit').click()
+  await card(a, 'B').locator('.node-body').click()
+  await expect(a.locator('#detail h2')).toHaveText('B')
+  await expect(a.locator('dialog[open]')).toHaveCount(0)
   const rim = card(a, 'F').locator('.frame-rim[data-side="bottom"]')
   await rim.click()
+  await expect(a.locator('#detail h2')).toHaveText('F')
   await expect(a.locator('dialog[open]')).toHaveCount(0)
   const r = await rim.boundingBox()
   await drag({ x: r.x + r.width / 2, y: r.y + r.height / 2 }, 40, 30)

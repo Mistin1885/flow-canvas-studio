@@ -35,10 +35,7 @@ function nodeKind(i) {
 function activateNode(key) {
   const i = diagramState.instanceMap.get(key)
   if (!i) return
-  if (editState.enabled) {
-    setEditTarget({ node: i.id })
-    if (!returnTarget(i)) return
-  }
+  if (editState.enabled) setEditTarget({ node: i.id })
   select(key)
 }
 
