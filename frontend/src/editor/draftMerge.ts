@@ -3,7 +3,7 @@ import { equalJson, signature } from '../../shared/jsonComparison.js'
 import { reviewSharedOptions, type SharedOptionEdit } from './sharedOptionReview'
 import { compare, resolve, type Choices } from '../import/merge'
 
-export type Draft = { operation_id?: string; strict?: boolean; optionEdits?: SharedOptionEdit[]; createdNode?: string; confirmedConflict?: boolean; graph: Graph; base: number; ops: ReturnType<typeof differences>; originals?: unknown[] }
+export type Draft = { awaitingConfirmation?: boolean; operation_id?: string; strict?: boolean; optionEdits?: SharedOptionEdit[]; createdNode?: string; confirmedConflict?: boolean; graph: Graph; base: number; ops: ReturnType<typeof differences>; originals?: unknown[] }
 export type DraftQuestion = { token: string; label: string; subject?: string; original?: unknown; mine: unknown; team: unknown }
 export type CompatibleField = { subject: string; label: string; value: unknown; source: 'team' | 'file' }
 type Fields = Record<string, unknown>

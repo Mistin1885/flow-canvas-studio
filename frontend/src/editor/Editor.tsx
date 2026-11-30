@@ -39,7 +39,7 @@ export default function Editor({
   const [importResult, setImportResult] = useState('')
   const [exportError, setExportError] = useState('')
   const [importBase, setImportBase] = useState<Snapshot | null>(null)
-  const { canvasName, remoteRev, status, issue, draft, busy, ready, current, actions, fork, download } = useCanvasSession(
+  const { canvasName, remoteRev, status, issue, draft, pending, busy, ready, current, actions, fork, download } = useCanvasSession(
     canvas,
     identity,
     frame,
@@ -72,13 +72,15 @@ export default function Editor({
   }, [loaded, display.prefs])
   useEffect(() => {
     const win = frame.current?.contentWindow
-    if (!loaded || !win || busy || draft) return
+    if (!loaded || !win) return
     const show = () => {
+      if (pending || busy) { setExportError('請等待背景儲存完成後再匯入。'); return }
       if (current.current) setImportBase(structuredClone(current.current))
     }
     function exportFile(event: Event) {
       event.preventDefault()
       setExportError('')
+      if (pending) { download(); return }
       void downloadJson(canvas.id).catch((e) => setExportError(errorText(e)))
     }
     win.addEventListener('studio-export', exportFile)
@@ -87,7 +89,7 @@ export default function Editor({
       win.removeEventListener('studio-import', show)
       win.removeEventListener('studio-export', exportFile)
     }
-  }, [loaded, busy, draft, current, canvas.id])
+  }, [loaded, busy, pending, current, canvas.id])
   useEffect(() => {
     if (!importResult) return
     const timer = window.setTimeout(() => setImportResult(''), 5500)
@@ -106,6 +108,7 @@ export default function Editor({
   }
   function leave() {
     const editing = (frame.current?.contentWindow as Workbench)?.T1Playbook?.editing()
+    if (pending && !confirm('仍有尚未確認儲存的變更，將保留在此分頁，返回畫布後可繼續處理。仍要離開？')) return
     if (!busy && (!editing || confirm('離開後會關閉目前的編輯表單，確定返回？'))) back()
   }
   return (
@@ -123,12 +126,12 @@ export default function Editor({
             <Activity size={14} />
             {status}
           </span>
-          <button disabled={!ready || busy || !!draft} onClick={()=>setLibrary(true)}>畫布知識</button>
-          <button disabled={!ready || !!draft} onClick={()=>setActivity(true)}>變更紀錄</button>
+          <button disabled={!ready || busy || pending} onClick={()=>setLibrary(true)}>畫布知識</button>
+          <button disabled={!ready || pending} onClick={()=>setActivity(true)}>變更紀錄</button>
           {Overview && (
             <button
               onClick={() => current.current && setMap({graph:current.current.graph,rev:current.current.canvas.rev})}
-              disabled={!ready || busy || !!draft}
+              disabled={!ready || busy || pending}
             >
               <GitFork size={15} />
               節點總覽
@@ -144,12 +147,13 @@ export default function Editor({
       {issue && (
         <aside className="warning" role="alert">
           <b>{issue}</b>
+          {!draft && pending && <button onClick={download}>下載尚未同步的草稿</button>}
           {draft && (
             <div>
               <span>你的草稿已保留。</span>
-              {(!(draft.createdNode || draft.strict) || draft.confirmedConflict) &&
+              {!draft.awaitingConfirmation && (!(draft.createdNode || draft.strict) || draft.confirmedConflict) &&
                 <button disabled={busy} onClick={()=>setReview(true)}>比對並合併草稿</button>}
-              <button disabled={busy} onClick={fork}>
+              <button disabled={busy || draft.awaitingConfirmation} onClick={fork}>
                 <Copy size={15} />
                 另存草稿畫布
               </button>
@@ -161,7 +165,7 @@ export default function Editor({
                 重試儲存
               </button>
               <button
-                disabled={busy}
+                disabled={busy || draft.awaitingConfirmation}
                 onClick={() => {
                   if (confirm('捨棄這份草稿並載入團隊版本？')) actions.current.discard()
                 }}

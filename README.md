@@ -20,6 +20,10 @@ The node editor marks the published team version with a teal people badge and a 
 
 The node form suggests the first available number for its type, such as `STEP1`, `DEC1` or `FRAME1`. You can enter your own ID before creating the node. If another editor claims it first, open the draft comparison and confirm the suggested replacement to keep both nodes and their connections.
 
+Canvas changes are batched after **2 seconds without an edit**, with a **5-second maximum wait during continuous editing**. Only one save request runs at a time; edits made while it is pending remain in the next batch, and the canvas stays interactive. A slow request, disconnection, or unresolved conflict can delay confirmation beyond that interval. No changes means no save request. Version checks remain per record, and conflicting changes require review instead of overwriting the team version.
+
+Pending batches are checkpointed in the current tab's session storage before sending. Returning to the canvas or reloading that tab restores the queue, including the operation ID needed to retry a lost response without duplicating the transaction. Temporary failures retry with backoff. Leaving with pending edits shows a warning; session storage is not a substitute for a server backup and may be lost when the tab is closed or browser data is cleared. Download the pending draft if storage or connectivity remains unavailable.
+
 Choose **返回節點** in the node form and search for a destination. The return target and incoming/outgoing connection pickers show `type | ID · title`, so identically named nodes are distinguishable. Click a return node once to select it, or double-click to edit, just like every other node type. Use the jump button in the inspector to center the destination and open its details.
 
 In **拖拉編輯**, drag any selected node’s corner handles to resize it. Manual dimensions are saved in logical canvas units, including for frames, and survive JSON/HTML export. Dragging a frame carries its contained steps. Select one or more steps and click **建立外框** to surround them with a 24 px margin and space for the title, preserving their positions and layout groups. With no selection, the same button creates an empty frame. Frame membership is available only for frame-type nodes; layout groups only classify workflows, set layout direction, and share node styles. They never draw enclosing borders or act as connection endpoints. Use **管理排版群組** for names and directions, and the node editor for assignment. Frames can contain nodes from different groups without changing their assignments. Legacy group-border settings and group links remain in imported/exported data for compatibility but are not rendered. Subflows have their own step manager. **Tools → 建立子流程** creates a new subflow. Canvas objects open their editors on double-click.
@@ -320,6 +324,13 @@ Requires Python 3.12, Node.js 22.12+ or 24, and a PostgreSQL 18 database owned b
 For Cloudflare mode, configure the repo-root `.env` and run `./deploy/native/start.sh`. Rebuild frontend changes with `npm run build --prefix frontend`.
 
 ## Verification
+
+Run the autosave queue and timing regressions without a database:
+
+```bash
+node frontend/tests/autosave-queue.mjs
+npm --prefix frontend run build
+```
 
 From the repo root on a host with Docker Compose, Node and Chrome, run:
 
