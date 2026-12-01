@@ -1,3 +1,4 @@
+import { bindProseLinks, enhanceProseField } from './proseLinks.js'
 import { restoreTypeEdits, typeDraftGraph } from '../modeling/nodeTypeDraft.js'
 import { bindTypeManager, showTypeChoices } from '../modeling/nodeTypeManager.js'
 import { bindInsert, pendingKnowledge } from '../knowledge/insert.js'
@@ -71,6 +72,7 @@ function appendContentBlock(block, sourceIndex = null) {
   )
   value.field.rows = block.type === 'code' ? 4 : 3
   row.append(value.wrap)
+  if (block.type !== 'code') enhanceProseField(value.field)
   if (block.type === 'code') {
     const details = el('details')
     details.append(el('summary', '', '進階選項'))
@@ -270,6 +272,7 @@ function openNodeEditor() {
 
 function bindNodeForm() {
   bindInsert()
+  bindProseLinks()
   bindBadges()
   bindOptionManager()
   bindTypeManager()

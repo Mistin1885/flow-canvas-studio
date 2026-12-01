@@ -1,4 +1,4 @@
-import { references } from './references.js'
+import { renderInline } from '../text/render.js'
 import { attachPreview } from './tooltip.js'
 import { graphModel } from '../graph/model.js'
 import { $, el } from '../ui/dom.js'
@@ -63,20 +63,10 @@ export function linkText(root) {
   for (const node of nodes) {
     if (
       !node.parentElement?.closest('.description,.prose,.callout') ||
-      node.parentElement.closest('pre,code,button')
+      node.parentElement.closest('pre,code,button,a')
     )
       continue
-    const line = node.textContent,
-      result = document.createDocumentFragment()
-    let end = 0
-    for (const m of references(line)) {
-      result.append(line.slice(end, m.index), entryLink(m[2], m[3], m[1]))
-      end = m.index + m[0].length
-    }
-    if (end) {
-      result.append(line.slice(end))
-      node.replaceWith(result)
-    }
+    node.replaceWith(renderInline(node.textContent, entryLink))
   }
 }
 

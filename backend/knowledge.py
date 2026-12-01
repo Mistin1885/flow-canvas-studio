@@ -43,8 +43,9 @@ def node_targets(node):
     for key, label in (("description", "說明"), ("expect", "預期結果"), ("note", "注意事項")):
         text = node.get(key)
         if isinstance(text, str) and "](kb:" in text:
-            for match in LINK.finditer(text):
-                yield label, match[2], match[3]
+            for match in PROSE_TOKEN.finditer(text):
+                if match[2] is not None:
+                    yield label, match[2], match[3]
     for index, block in enumerate(node.get("content", []), 1):
         if block.get("type") != "text" or "](kb:" not in block["value"]:
             continue

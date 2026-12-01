@@ -1,0 +1,24 @@
+.prose-link { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.prose-link:hover { text-decoration-thickness: 2px; }
+.prose-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 2px; }
+.prose-field { min-width: 0; }
+.prose-field textarea { width: 100%; box-sizing: border-box; }
+.prose-field-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 7px; }
+.prose-field-tools small { color: var(--muted); font-size: 11px; }
+.insert-prose-link { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; font-size: 12px; }
+.insert-prose-link .icon { width: 14px; height: 14px; }
+.prose-preview { margin-top: 8px; font-size: 12px; }
+.prose-preview summary { cursor: pointer; color: var(--muted); width: fit-content; }
+.prose-preview .prose { margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+.prose-link-dialog { width: min(480px, calc(100vw - 32px)); }
+.link-fields { display: grid; gap: 14px; }
+.link-fields label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+.link-fields input { min-width: 0; width: 100%; box-sizing: border-box; }
+.link-fields .editor-tip, .link-error { margin: 0; }
+.link-dialog-preview { padding: 12px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 8px; overflow-wrap: anywhere; font-size: 13px; }
+.link-dialog-preview small { color: var(--muted); }
+.link-error { color: light-dark(#b23634, #ff948b); font-size: 12px; }
+.link-error:empty { display: none; }
+.link-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--line); }
+.link-dialog-actions .remove-prose-link { margin-right: auto; }
+.link-dialog-actions .primary { background: var(--blue); border-color: var(--blue); color: var(--paper); }

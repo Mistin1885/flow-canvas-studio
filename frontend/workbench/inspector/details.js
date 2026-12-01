@@ -1,6 +1,5 @@
 import { typeLabel } from '../modeling/nodeTypeCatalog.js'
 import { linkText, pinnedEntries, readingEntry } from '../knowledge/reader.js'
-import { proseSegments } from '../knowledge/references.js'
 import { properties, rules } from '../modeling/fields.js'
 import { categoryTags } from '../categories/model.js'
 
@@ -19,12 +18,7 @@ import { toggleInlineFlow } from '../layout/inlineFlows.js'
 import { relatedLinks } from '../frames/mutations.js'
 import { openSourceReview } from '../ui/sourceReview.js'
 
-function prose(t) {
-  const p = el('p', 'prose')
-  for (const part of proseSegments(t))
-    p.append(part.code ? el('code', '', part.text.slice(1, -1)) : document.createTextNode(part.text))
-  return p
-}
+function prose(t) { return el('p', 'prose', t) }
 
 async function copy(value, key, button) {
   const version = diagramState.revision

@@ -1,19 +1,16 @@
-import { proseSegments, references } from './references.js'
+import { inlineTokens } from '../text/links.js'
 
-// Text steps render inline code literally. Descriptions and callouts are plain text.
+// Keep knowledge references aligned with the inspector's inline rendering.
 export function* nodeKnowledgeTargets(node) {
   function* scan(text, field) {
     if (typeof text !== 'string' || !text.includes('](kb:')) return
-    for (const [, , key, section] of references(text)) yield { field, key, section }
+    for (const token of inlineTokens(text))
+      if (token.type === 'knowledge') yield { field, key: token.key, section: token.section }
   }
   for (const [key, label] of [['description', '說明'], ['expect', '預期結果'], ['note', '注意事項']])
     yield* scan(node[key], label)
-  for (const [index, block] of (node.content || []).entries()) {
-    if (block.type !== 'text' || !block.value.includes('](kb:')) continue
-    for (const part of proseSegments(block.value)) {
-      if (!part.code) yield* scan(part.text, '文字步驟 ' + (index + 1))
-    }
-  }
+  for (const [index, block] of (node.content || []).entries())
+    if (block.type === 'text') yield* scan(block.value, '文字步驟 ' + (index + 1))
 }
 
 function* missingTargets(graph) {

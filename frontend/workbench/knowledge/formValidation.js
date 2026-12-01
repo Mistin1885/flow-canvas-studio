@@ -1,6 +1,7 @@
 import { formGraph } from '../editing/formSource.js'
 import { pendingKnowledge } from './insert.js'
-import { references, referenceIssue, proseSegments } from './references.js'
+import { references, referenceIssue } from './references.js'
+import { inlineTokens } from '../text/links.js'
 import { $ } from '../ui/dom.js'
 
 const fields = '#node-description,#node-expect,#node-note,.block-value:not(.code-value)'
@@ -8,10 +9,9 @@ let labels = new WeakMap()
 let messageId = 0
 
 function check(field) {
-  // Inline code in a text step is displayed literally by the inspector.
-  const value = field.matches('.block-value')
-    ? Array.from(proseSegments(field.value), part => part.code ? ' '.repeat(part.text.length) : part.text).join('')
-    : field.value
+  // Use the renderer's spans so URLs and literal code cannot become knowledge references.
+  const value = inlineTokens(field.value).map(part =>
+    ['code', 'link', 'literal'].includes(part.type) ? part.text.replace(/[^\n]/g, ' ') : part.text).join('')
   const known = labels.get(field) || new Set()
   for (const [, label] of references(value)) known.add(label)
   labels.set(field, known)
