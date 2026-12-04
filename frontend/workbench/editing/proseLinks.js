@@ -1,3 +1,4 @@
+import { renderBody } from '../knowledge/body.js'
 import { $, el, svg } from '../ui/dom.js'
 import { linkAt, linkMarkup, unlinkedText, webUrl } from '../text/links.js'
 import { renderInline } from '../text/render.js'
@@ -99,7 +100,7 @@ export function enhanceProseField(field) {
   tools.append(button, hint)
   const details = el('details', 'prose-preview'), summary = el('summary', '', '預覽'), content = el('div', 'prose')
   details.append(summary, content)
-  const update = () => content.replaceChildren(renderInline(field.value))
+  const update = () => content.replaceChildren(renderBody(field.value))
   field.addEventListener('input', update)
   details.addEventListener('toggle', update)
   wrapper.append(tools, details)

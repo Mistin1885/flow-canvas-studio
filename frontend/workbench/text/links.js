@@ -45,7 +45,7 @@ function bareUrl(text) {
 }
 
 export function inlineTokens(text) {
-  const tokens = [], starts = /`+|\[|\\?https?:\/\//gi
+  const tokens = [], starts = /`+|!?\[|\\?https?:\/\//gi
   let cursor = 0, match
   const push = (start, end, token) => {
     if (start > cursor) tokens.push({ type: 'text', text: text.slice(cursor, start), start: cursor, end: start })
@@ -58,10 +58,16 @@ export function inlineTokens(text) {
     if (match[0][0] === '`') {
       const close = text.indexOf(match[0], starts.lastIndex)
       if (close >= 0) push(start, close + match[0].length, { type: 'code', label: text.slice(starts.lastIndex, close) })
-    } else if (match[0] === '[') {
-      const link = markdownAt(text, start)
+    } else if (match[0].endsWith('[')) {
+      const image = match[0][0] === '!'
+      const link = markdownAt(text, start + (image ? 1 : 0))
       if (!link) continue
       const url = webUrl(link.destination)
+      if (image) {
+        const src = url || (/^data:image\/(?:png|jpeg|webp);base64,[\w+/=]+$/.test(link.destination) ? link.destination : null)
+        push(start, link.end, src ? { type: 'image', label: link.label, src } : { type: 'text' })
+        continue
+      }
       push(start, link.end, link.kb
         ? { type: 'knowledge', label: link.label, key: link.kb[1], section: link.kb[2] }
         : url && link.label.trim() ? { type: 'link', label: link.label, url, explicit: true } : { type: 'text' })

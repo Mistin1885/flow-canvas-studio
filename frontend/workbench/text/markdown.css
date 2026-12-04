@@ -1,0 +1,23 @@
+/* Shared by the React knowledge reader and the standalone workbench. */
+.markdown-body, .markdown-body.prose { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.75; }
+.markdown-body p { margin: 0; white-space: pre-wrap; }
+.markdown-body .markdown-blank { height: 1lh; }
+.markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6 { margin: .7em 0 .3em; line-height: 1.45; color: inherit; }
+.markdown-body h3 { font-size: 1.25em; }
+.markdown-body h4 { font-size: 1.15em; }
+.markdown-body h5, .markdown-body h6 { font-size: 1em; }
+.markdown-body > :first-child { margin-top: 0; }
+.markdown-body ul, .markdown-body ol { margin: .35em 0; padding-left: 1.8em; }
+.markdown-body li { padding-left: .15em; }
+.markdown-body li + li { margin-top: .2em; }
+.markdown-body blockquote { margin: .6em 0; padding: .35em .8em; border-left: 3px solid var(--line, #cbd5e1); background: var(--blue-soft, var(--soft, #edf3fa)); }
+.markdown-body hr { border: 0; border-top: 1px solid var(--line, #cbd5e1); margin: .8em 0; }
+.markdown-body .markdown-table { max-width: 100%; overflow-x: auto; margin: .6em 0; }
+.markdown-body table { width: 100%; border-collapse: collapse; margin: 0; font: inherit; }
+.markdown-body th, .markdown-body td { padding: .4em .6em; border: 1px solid var(--line, #cbd5e1); text-align: left; }
+.markdown-body img { max-width: 100%; height: auto; }
+.markdown-body code { font-family: var(--mono, monospace); font-size: .95em; background: var(--blue-soft, var(--soft, #edf3fa)); padding: .1em .25em; border-radius: 3px; }
+.markdown-body pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .6em 0; padding: .7em; border: 1px solid var(--line, #cbd5e1); border-radius: 6px; }
+.markdown-body pre code { padding: 0; background: transparent; }
+.markdown-body a { overflow-wrap: anywhere; }
+.prose-preview .prose { white-space: normal; }

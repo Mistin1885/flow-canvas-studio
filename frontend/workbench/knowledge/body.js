@@ -1,81 +1,57 @@
-// Render authored text as DOM nodes. HTML in a document stays literal text.
-function element(tag, text) {
-  const node = document.createElement(tag)
-  if (text !== undefined) node.textContent = text
-  return node
-}
-
-function inline(line, parent) {
-  const parts =
-    /(!?)\[([^\]]*)\]\((https?:\/\/[^\s)]+|data:image\/(?:png|jpeg|webp);base64,[\w+/=]+)\)|`([^`]+)`/g
-  let end = 0
-  for (const match of line.matchAll(parts)) {
-    parent.append(line.slice(end, match.index))
-    if (match[4]) parent.append(element('code', match[4]))
-    else if (match[1]) {
-      const img = element('img')
-      img.src = match[3]
-      img.loading = 'lazy'
-      img.alt = match[2]
-      parent.append(img)
-    } else if (/^https?:/.test(match[3])) {
-      const a = element('a', match[2])
-      a.href = match[3]
-      a.target = '_blank'
-      a.rel = 'noopener noreferrer'
-      parent.append(a)
-    } else parent.append(match[0])
-    end = match.index + match[0].length
-  }
-  parent.append(line.slice(end))
-}
-
-const tableLine = (line) => line.startsWith('|') || line.includes('\t')
+import { markdownBlocks } from '../text/markdown.js'
+import { renderInline } from '../text/render.js'
+import { el } from '../ui/dom.js'
+import '../text/markdown.css'
 
 export function hasTable(text) {
-  let inCode = false
-  return text.split('\n').some((line) => {
-    if (line.startsWith('```')) inCode = !inCode
-    else if (!inCode && tableLine(line)) return true
-    return false
-  })
+  const contains = blocks => blocks.some(b => b.type === 'table' ||
+    (b.children && contains(b.children)) || (b.entries && b.entries.some(contains)))
+  return contains(markdownBlocks(text))
 }
 
-export function renderBody(text) {
-  const root = element('div')
-  root.className = 'knowledgeBody'
-  const lines = text.replace(/\r/g, '').split('\n')
-  for (let i = 0; i < lines.length;) {
-    const line = lines[i++]
-    if (!line.trim()) continue
-    if (line.startsWith('```')) {
-      const code = []
-      while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++])
-      i++
-      root.append(element('pre', code.join('\n')))
-    } else if (tableLine(line)) {
-      const separator = line.includes('\t') ? '\t' : '|'
-      const table = element('table')
-      const rows = [line]
-      while (i < lines.length && (separator === '|' ? lines[i].startsWith('|') : lines[i].includes('\t')))
-        rows.push(lines[i++])
-      rows.forEach((row, index) => {
-        let cells = row.split(separator)
-        if (separator === '|') cells = cells.slice(1, row.endsWith('|') ? -1 : undefined)
-        if (cells.every((s) => /^:?-+:?$/.test(s.trim()))) return
-        const tr = table.insertRow()
-        for (const cell of cells) {
-          const td = element(index ? 'td' : 'th')
-          inline(cell.trim(), td)
-          tr.append(td)
-        }
-      })
-      root.append(table)
-    } else {
-      const paragraph = element(line.startsWith('## ') ? 'h4' : 'p')
-      inline(line.replace(/^## /, '').replace(/^[-*] /, '• '), paragraph)
-      root.append(paragraph)
+// Node details, editor previews and both knowledge readers use this renderer.
+// Only DOM nodes are created; authored HTML remains literal text.
+export function renderBody(text, knowledgeLink) {
+  const root = el('div', 'knowledgeBody markdown-body')
+  const inline = (tag, text) => {
+    const node = el(tag)
+    node.append(renderInline(text, knowledgeLink))
+    return node
+  }
+  function append(parent, blocks) {
+    for (const block of blocks) {
+      if (block.type === 'blank') {
+        const blank = el('div', 'markdown-blank')
+        blank.setAttribute('aria-hidden', 'true'); blank.append(el('br')); parent.append(blank)
+      } else if (block.type === 'paragraph') parent.append(inline('p', block.text))
+      else if (block.type === 'heading') parent.append(inline('h' + Math.min(6, block.level + 2), block.text))
+      else if (block.type === 'rule') parent.append(el('hr'))
+      else if (block.type === 'code') {
+        const pre = el('pre'), code = el('code', '', block.text)
+        pre.append(code); parent.append(pre)
+      } else if (block.type === 'quote') {
+        const quote = el('blockquote'); append(quote, block.children); parent.append(quote)
+      } else if (block.type === 'list') {
+        const list = el(block.ordered ? 'ol' : 'ul')
+        if (block.ordered) list.start = block.start
+        for (const content of block.entries) { const li = el('li'); append(li, content); list.append(li) }
+        parent.append(list)
+      } else if (block.type === 'table') {
+        const wrap = el('div', 'markdown-table'), table = el('table'), head = el('thead'), body = el('tbody')
+        block.rows.forEach((cells, index) => {
+          const tr = el('tr')
+          for (const [column, cell] of cells.entries()) {
+            const td = inline(index ? 'td' : 'th', cell)
+            if (!index) td.scope = 'col'
+            if (block.align[column]) td.style.textAlign = block.align[column]
+            tr.append(td)
+          }
+          ;(index ? body : head).append(tr)
+        })
+        table.append(head, body); wrap.append(table); parent.append(wrap)
+      }
     }
   }
+  append(root, markdownBlocks(text))
   return root
 }

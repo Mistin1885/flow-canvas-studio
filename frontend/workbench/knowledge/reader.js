@@ -1,4 +1,3 @@
-import { renderInline } from '../text/render.js'
 import { attachPreview } from './tooltip.js'
 import { graphModel } from '../graph/model.js'
 import { $, el } from '../ui/dom.js'
@@ -30,11 +29,11 @@ function showEntry(key, section, focus = true) {
     opened = undefined
     renderDetail()
   }
-  panel.replaceChildren(back, el('h2', 'detail-title', doc.title), el('p', 'description', doc.summary))
+  panel.replaceChildren(back, el('h2', 'detail-title', doc.title), renderBody(doc.summary, entryLink))
   let target
   for (const part of doc.sections || []) {
     const heading = el('h3', 'section-title', part.title)
-    panel.append(heading, renderBody(part.body))
+    panel.append(heading, renderBody(part.body, entryLink))
     if (part.id === section) target = heading
   }
   panel.scrollTop = 0
@@ -44,7 +43,7 @@ function showEntry(key, section, focus = true) {
   }
 }
 
-function entryLink(id, section, label) {
+export function entryLink(id, section, label) {
   const doc = graphModel.document['knowledge.' + id]
   if (!doc) return document.createTextNode(label)
   const link = el('button', 'knowledgeLink', label)
@@ -54,20 +53,6 @@ function entryLink(id, section, label) {
   )
   link.onclick = () => showEntry(id, section)
   return link
-}
-
-export function linkText(root) {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
-  const nodes = []
-  while (walker.nextNode()) nodes.push(walker.currentNode)
-  for (const node of nodes) {
-    if (
-      !node.parentElement?.closest('.description,.prose,.callout') ||
-      node.parentElement.closest('pre,code,button,a')
-    )
-      continue
-    node.replaceWith(renderInline(node.textContent, entryLink))
-  }
 }
 
 export function pinnedEntries() {

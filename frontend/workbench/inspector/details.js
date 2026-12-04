@@ -1,5 +1,6 @@
+import { renderBody } from '../knowledge/body.js'
 import { typeLabel } from '../modeling/nodeTypeCatalog.js'
-import { linkText, pinnedEntries, readingEntry } from '../knowledge/reader.js'
+import { entryLink, pinnedEntries, readingEntry } from '../knowledge/reader.js'
 import { properties, rules } from '../modeling/fields.js'
 import { categoryTags } from '../categories/model.js'
 
@@ -18,7 +19,11 @@ import { toggleInlineFlow } from '../layout/inlineFlows.js'
 import { relatedLinks } from '../frames/mutations.js'
 import { openSourceReview } from '../ui/sourceReview.js'
 
-function prose(t) { return el('p', 'prose', t) }
+function prose(text, className = 'prose') {
+  const body = renderBody(text, entryLink)
+  body.classList.add(...className.split(' '))
+  return body
+}
 
 async function copy(value, key, button) {
   const version = diagramState.revision
@@ -154,7 +159,7 @@ function renderDetail() {
     jump.onclick = () => followReturn(i)
     frag.append(jump)
   }
-  if (n.description) frag.append(el('p', 'description', n.description))
+  if (n.description) frag.append(prose(n.description, 'description'))
   const sf = (graphModel.document.subflows || []).find(
     (s) => s.parent === i.id || s.id === sheetFor(n.id),
   )
@@ -193,8 +198,8 @@ function renderDetail() {
   if (n.where && !/^來源 S\d+$/.test(n.where) && !tagList(n).includes(n.where))
     meta.append(el('span', 'meta-chip', n.where))
   frag.append(meta)
-  if (n.expect) frag.append(el('div', 'callout', '預期結果：' + n.expect))
-  if (n.note) frag.append(el('div', 'callout note', n.note))
+  if (n.expect) frag.append(prose('預期結果：' + n.expect, 'callout'))
+  if (n.note) frag.append(prose(n.note, 'callout note'))
   if (n.content?.length) {
     frag.append(el('h3', 'section-title', '內容與步驟'))
     n.content.forEach((c, k) =>
@@ -292,7 +297,6 @@ function renderDetail() {
     b.onclick = () => openSourceReview(n.sourceId)
     frag.append(b)
   }
-  linkText(frag)
   frag.append(pinnedEntries())
   $('detail').replaceChildren(frag)
   if (diagramState.lastDetailKey !== i.key) {
