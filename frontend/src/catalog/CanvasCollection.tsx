@@ -147,7 +147,7 @@ export function CanvasCollection({
       {!result ? <p>正在載入畫布…</p> : result.items.length ? (
         <div className={list ? 'cards rows' : 'cards'}>
           {result.items.map((c, i) => (
-            <article key={c.id} className="card">
+            <article key={c.id} className="card" title={c.name}>
               <button className="cardOpen" onClick={() => open(c.id)}>
                 <Thumbnail item={c} index={i} />
                 <div className="cardTitle">

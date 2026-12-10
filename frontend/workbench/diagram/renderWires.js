@@ -8,8 +8,7 @@ import { scrollState } from './navigation.js'
 import { updateTrace } from './animation.js'
 
 import { flowKey } from '../frames/membership.js'
-import { labelColor } from '../appearance/edgeColors.js'
-import { readableInk } from '../appearance/contrast.js'
+import { refreshConnectionColors } from '../appearance/sourceFill.js'
 import { openEdge } from '../editing/edges.js'
 import { placeEdgeLabels } from '../layout/edgeLabels.js'
 
@@ -72,10 +71,6 @@ export function renderWires(projectNodes, pathSet) {
         e.stopPropagation()
         openEdge(a.id, b.id, link.edge)
       })
-      if (link.edge.conditionColor) {
-        group.classList.add('user-color')
-        group.style.setProperty('--edge-color', link.edge.conditionColor)
-      }
     }
     group.addEventListener('pointermove', (e) => {
       if (
@@ -127,16 +122,13 @@ export function renderWires(projectNodes, pathSet) {
       label.append(bg, t)
       group.append(label)
       view.label = label
-      const color = labelColor(link.edge)
-      if (link.edge.conditionColor || link.edge.labelBackgroundColor) bg.style.stroke = readableInk(color)
-      bg.style.setProperty('fill', color, 'important')
-      t.style.setProperty('fill', readableInk(color), 'important')
     }
   }
 
   // Entry nodes are not implicitly connected.
   for (const link of diagramState.graphLinks) wire(link.from, link.to, false, link)
   $('paths').replaceChildren(fragments)
+  refreshConnectionColors()
   placeEdgeLabels()
   $('wires').style.width = Math.ceil(diagramState.totalW + 32) + 'px'
   $('wires').style.height = Math.ceil(diagramState.totalH + 32) + 'px'

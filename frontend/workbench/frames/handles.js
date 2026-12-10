@@ -9,8 +9,6 @@ import { diagramState } from '../diagram/state.js'
 import { graphModel } from '../graph/model.js'
 import { gridPlacement } from '../layout/grid.js'
 import { editMembers } from './memberDialog.js'
-import { labelColor } from '../appearance/edgeColors.js'
-import { readableInk } from '../appearance/contrast.js'
 import { openEdge } from '../editing/edges.js'
 import { hiddenGroups } from '../groups/visibility.js'
 
@@ -154,7 +152,6 @@ function renderGroupLinks(frag) {
         class: 'wire',
         d,
         'marker-end': 'url(#arrow)',
-        style: edge.conditionColor ? 'stroke:' + edge.conditionColor : '',
       }),
       svg('path', { class: 'edge-hit', d }),
     )
@@ -175,13 +172,10 @@ function renderGroupLinks(frag) {
       const lines = edgeLabelLines(edge.label),
         width = Math.max(...lines.map((l) => l.length)) * 9 + 16,
         height = lines.length * 17 + 6
-      const color = labelColor(edge),
-        label = svg('g', { class: 'edge-annotation' })
+      const label = svg('g', { class: 'edge-annotation' })
       label.style.pointerEvents = 'all'
       const rect = svg('rect', { x: at.x - width / 2, y: at.y - height / 2, width, height, rx: 4 })
-      rect.style.fill = color
       const txt = svg('text', { 'text-anchor': 'middle' })
-      txt.style.fill = readableInk(color)
       lines.forEach((l, k) => {
         const span = svg('tspan', { x: at.x, y: at.y - height / 2 + 16 + 17 * k })
         span.textContent = l

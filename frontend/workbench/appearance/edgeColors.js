@@ -1,9 +1,3 @@
-export function defaultLabelColor(label) {
-  if (/^(yes|pass)$/i.test(label)) return '#247148'
-  if (/^(no|fail)\b/i.test(label)) return '#a34935'
-  return '#476a91'
-}
-
 // Older documents used conditionColor for both the stroke and the label.
 export function edgeColors(edge) {
   const line = edge.conditionColor || null
@@ -11,8 +5,9 @@ export function edgeColors(edge) {
   return { line, background: background === 'auto' ? null : background }
 }
 
-export function labelColor(edge) {
-  return edgeColors(edge).background || defaultLabelColor(edge.label)
+export function resolvedEdgeColors(edge, sourceFill) {
+  const colors = edgeColors(edge)
+  return { line: colors.line || sourceFill, background: colors.background || sourceFill }
 }
 
 export function validLabelBackground(value) {

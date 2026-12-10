@@ -63,3 +63,5 @@
 }
 .line-actions { justify-content: flex-end; }
 #line-error { color: var(--danger, var(--ink)); margin-right: auto; }
+
+.edge-color-hint { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.5; }

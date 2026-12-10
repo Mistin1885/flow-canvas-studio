@@ -1,4 +1,5 @@
-import { defaultLabelColor, edgeColors, storeEdgeColors } from '../appearance/edgeColors.js'
+import { edgeColors, storeEdgeColors } from '../appearance/edgeColors.js'
+import { sourceFillColor } from '../appearance/sourceFill.js'
 import { $ } from '../ui/dom.js'
 import { markColorSelection, renderColorPalette, usedColors } from '../appearance/colorPalette.js'
 import { graphModel } from '../graph/model.js'
@@ -28,7 +29,7 @@ function loadControls(edge) {
   const colors = edgeColors(edge)
   for (const channel of channels) {
     $(channel.auto).checked = !colors[channel.key]
-    $(channel.picker).value = colors[channel.key] || defaultLabelColor(edge.label)
+    $(channel.picker).value = colors[channel.key] || sourceFillColor($('edge-from-control').value)
   }
 }
 
@@ -54,13 +55,13 @@ export function openEdgePalette(edge, edges) {
       markSelection(channel)
     }
     $(channel.auto).onchange = () => {
-      if ($(channel.auto).checked) $(channel.picker).value = defaultLabelColor(text.value)
+      if ($(channel.auto).checked) $(channel.picker).value = sourceFillColor($('edge-from-control').value)
       markSelection(channel)
     }
   }
-  text.oninput = () => {
+  $('edge-from-control').onchange = () => {
     for (const channel of channels)
-      if ($(channel.auto).checked) $(channel.picker).value = defaultLabelColor(text.value)
+      if ($(channel.auto).checked) $(channel.picker).value = sourceFillColor($('edge-from-control').value)
   }
   preset.replaceChildren(new Option('套用既有條件…', ''))
   const items = [...presets.values()].sort((a, b) => a.label.localeCompare(b.label))
