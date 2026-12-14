@@ -1,0 +1,67 @@
+name: flow-canvas-studio
+
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+      target: web
+    depends_on:
+      database:
+        condition: service_healthy
+    user: "${FLOW_UID:-1000}:${FLOW_GID:-1000}"
+    ports:
+      - "127.0.0.1:${FLOW_HOST_PORT:-18768}:${FLOW_PORT:-8768}"
+    command: ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "${FLOW_PORT:-8768}", "--workers", "1", "--no-proxy-headers"]
+    environment:
+      PGHOST: /var/run/postgresql
+      PGDATABASE: flow
+      PGUSER: flow_app
+      FLOW_LEGACY_DIR: /legacy
+      FLOW_PORT: "${FLOW_PORT:-8768}"
+      FLOW_AUTH: ${FLOW_AUTH:-cloudflare}
+      CF_ACCESS_ISSUER: ${CF_ACCESS_ISSUER:-}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
+      FLOW_GITHUB_ID_MAP: ${FLOW_GITHUB_ID_MAP:-}
+      FLOW_GITHUB_API_TOKEN: ${FLOW_GITHUB_API_TOKEN:-}
+      # Set the public HTTPS origin in Deployment Environment; Ports & Links only configures routing.
+      FLOW_ORIGIN: ${FLOW_ORIGIN:-}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['FLOW_PORT'] + '/healthz', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 5s
+      retries: 5
+    volumes:
+      - postgres-socket:/var/run/postgresql:ro
+      - type: bind
+        source: ${FLOW_DATA_DIR:-../../../flow-canvas-studio-data}
+        target: /legacy
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+
+  database:
+    image: postgres:18-bookworm
+    network_mode: none
+    environment:
+      POSTGRES_DB: flow
+      # Only local peer authentication is enabled for the bootstrap role.
+      POSTGRES_PASSWORD_FILE: /proc/sys/kernel/random/uuid
+    command: ["postgres", "-c", "listen_addresses=", "-c", "hba_file=/etc/flow/pg_hba.conf"]
+    volumes:
+      - ${FLOW_PGDATA:-postgres-data}:/var/lib/postgresql
+      - postgres-socket:/var/run/postgresql
+      - ./pg_hba.conf:/etc/flow/pg_hba.conf:ro
+      - ./init-postgres.sql:/docker-entrypoint-initdb.d/10-flow.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "psql -U flow_app -d flow -Atqc 'SELECT 1' | grep -qx 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  postgres-socket:
