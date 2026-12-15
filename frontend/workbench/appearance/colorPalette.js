@@ -1,5 +1,5 @@
 import { el } from '../ui/dom.js'
-import { edgeColors, labelColor } from './edgeColors.js'
+import { edgeColors } from './edgeColors.js'
 import { defaultColors } from './schema.js'
 
 // A canvas-wide palette lets every color field reuse the same visual language.
@@ -20,7 +20,7 @@ export function usedColors(graph) {
   for (const item of Object.values(graph.badgeStyles || {})) add(item.color)
   for (const edge of [...(graph.edges || []), ...(graph.groupLinks || []).filter(e => !e.from?.startsWith('group:') && !e.to?.startsWith('group:'))]) {
     const colors = edgeColors(edge)
-    for (const color of new Set([colors.line, colors.background, edge.label && labelColor(edge)])) add(color)
+    for (const color of new Set([colors.line, colors.background])) add(color)
   }
   return [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b))
 }

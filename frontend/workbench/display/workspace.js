@@ -1,3 +1,4 @@
+import { refreshConnectionColors } from '../appearance/sourceFill.js'
 import { prefKey, studioFrame } from './preferences.js'
 import { diagramState } from '../diagram/state.js'
 import { $ } from '../ui/dom.js'
@@ -22,6 +23,7 @@ function store() {
 function applyTheme() {
   const dark = diagramState.theme === 'dark'
   document.documentElement.dataset.theme = diagramState.theme
+  refreshConnectionColors()
   $('theme-toggle').setAttribute('aria-pressed', String(dark))
   $('theme-toggle').setAttribute('aria-label', dark ? '切換淺色模式' : '切換深色模式')
   $('theme-icon').textContent = dark ? '☀' : '☾'
