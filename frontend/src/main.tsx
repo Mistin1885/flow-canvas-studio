@@ -1,3 +1,4 @@
+import { Loading } from './Loading'
 import { createRoot } from 'react-dom/client'
 import { lazy, Suspense } from 'react'
 import App from './App'
@@ -8,7 +9,7 @@ const BackupAdmin = lazy(() => import('./admin/BackupAdmin').catch(() => ({
 })))
 
 createRoot(document.getElementById('root')!).render(
-  <Suspense fallback={<p role="status">正在載入…</p>}>
+  <Suspense fallback={<Loading startedAt={0}>正在載入備份管理…</Loading>}>
     {location.pathname.replace(/\/$/, '') === '/admin' ? <BackupAdmin /> : <App />}
   </Suspense>,
 )

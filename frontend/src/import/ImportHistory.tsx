@@ -1,3 +1,4 @@
+import { Loading } from '../Loading'
 import { useEffect, useState } from 'react'
 import { api, errorText, type Graph } from '../api'
 
@@ -50,7 +51,8 @@ export function ImportHistory({
     <details className="importHistory">
       <summary>匯入前的版本</summary>
       {error && <p role="alert">{error}</p>}
-      {!entries.length && <p>{loading ? '載入中…' : '尚無匯入紀錄'}</p>}
+      {loading && <Loading variant="compact">正在載入匯入紀錄…</Loading>}
+      {!entries.length && !loading && !error && <p>尚無匯入紀錄</p>}
       {entries.map((row) => (
         <div key={row.revision}>
           <span>

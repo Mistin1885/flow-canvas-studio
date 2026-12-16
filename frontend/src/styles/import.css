@@ -25,14 +25,14 @@
 .importHistory {
   margin: 14px 0;
 }
-.importHistory div,
+.importHistory > div:not(.loading),
 .importChoices {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
 }
-.importHistory div {
+.importHistory > div:not(.loading) {
   margin: 8px 0;
 }
 .importDialog summary {

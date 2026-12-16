@@ -1,3 +1,4 @@
+import { Loading } from '../Loading'
 import KnowledgeLibrary from '../knowledge/KnowledgeLibrary'
 import type {Picker} from '../knowledge/types'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -15,6 +16,7 @@ import { ActivityDialog,useLastVisit } from './ActivityDialog'
 const Overview = import.meta.env.MODE === 'core' ? null : lazy(() => import('./Overview'))
 export default function Editor({
   canvas,
+  startedAt,
   workspace,
   display,
   targetNode, identity,
@@ -22,6 +24,7 @@ export default function Editor({
   back,
 }: {
   canvas: Canvas
+  startedAt: number
   workspace: string
   display: ReturnType<typeof useDisplayPreferences>
   targetNode?: string
@@ -160,6 +163,9 @@ export default function Editor({
       {issue && (
         <aside className="warning" role="alert">
           <b>{issue}</b>
+          {!ready && !draft && !pending && !busy && (
+            <button onClick={() => location.reload()}>重新載入畫布</button>
+          )}
           {!draft && pending && <button onClick={download}>下載尚未同步的草稿</button>}
           {draft && (
             <div>
@@ -189,12 +195,21 @@ export default function Editor({
           )}
         </aside>
       )}
-      <iframe
-        ref={frame}
-        title="流程工作台"
-        src="/workbench.html?studio"
-        onLoad={() => setLoaded(true)}
-      />
+      <div className="editorStage">
+        <iframe
+          ref={frame}
+          title="流程工作台"
+          src="/workbench.html?studio"
+          inert={!ready}
+          aria-busy={!ready && !issue}
+          onLoad={() => setLoaded(true)}
+        />
+        {!ready && !issue && (
+          <Loading variant="overlay" startedAt={startedAt}>
+            {loaded ? '正在載入畫布資料…' : '正在初始化編輯器…'}
+          </Loading>
+        )}
+      </div>
       {importResult && (
         <p role="status" className="importResult">
           {importResult}
@@ -228,7 +243,7 @@ export default function Editor({
               <X size={18} />
             </button>
           </header>
-          <Suspense fallback={<p>正在載入總覽…</p>}>
+          <Suspense fallback={<Loading variant="compact">正在載入總覽…</Loading>}>
             <Overview
               graph={map.graph}
               prefs={display.prefs}

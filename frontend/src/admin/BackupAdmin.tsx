@@ -1,3 +1,4 @@
+import { Loading } from '../Loading'
 import { useEffect, useRef, useState } from 'react'
 import { api, errorText, type Session, type Workspace } from '../api'
 import { DisplayControls } from '../display/DisplayControls'
@@ -118,7 +119,9 @@ export default function BackupAdmin() {
             </table>
           </div>
         ) : (
-          !error && !listing.error && <p>{!ready ? '正在載入備份…' : Object.values(filters).some(Boolean) ? '找不到符合條件的備份。' : '目前沒有保留中的備份。'}</p>
+          !error && !listing.error && (ready
+            ? <p>{Object.values(filters).some(Boolean) ? '找不到符合條件的備份。' : '目前沒有保留中的備份。'}</p>
+            : <Loading variant="compact">正在載入備份…</Loading>)
         )}
         {ready && data && <Pagination result={data} change={setPage} label="備份分頁" />}
       </section>

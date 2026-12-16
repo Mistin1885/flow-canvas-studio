@@ -1,3 +1,4 @@
+import { Loading } from '../Loading'
 import { useEffect, useRef, useState } from 'react'
 import { api, errorText } from '../api'
 
@@ -34,7 +35,7 @@ export function ActivityDialog({canvas,after,locate,exists,close}:{canvas:string
     {entries.map(e=><section key={e.rev}><strong>{e.first_rev ? 'v'+e.first_rev+'–' : ''}v{e.rev} · {e.editor} · {labels[e.kind]}</strong> <time>{new Date(e.created).toLocaleString()}</time>
       <ul>{e.items.map((i,k)=><li key={k}>{i.action === 'more' ? '另有 '+i.count+' 項變更' : labels[i.action]} {i.id && exists(i.id) && i.action !== 'removed' ? <button onClick={()=>locate(i.id!)}>{i.title}</button> : i.title}</li>)}</ul></section>)}
     {!loading && !entries.length && !error && <p>沒有新的變更紀錄。</p>}
-    {loading && <p>載入中…</p>}
+    {loading && <Loading variant="compact">正在載入變更紀錄…</Loading>}
     {more && <button disabled={loading} onClick={()=>setCursor(entries[entries.length-1].rev)}>載入更多</button>}
   </dialog>
 }

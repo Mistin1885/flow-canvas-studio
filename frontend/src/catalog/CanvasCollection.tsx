@@ -1,3 +1,4 @@
+import { Loading } from '../Loading'
 import {
   Network,
   SquareDashed,
@@ -144,7 +145,7 @@ export function CanvasCollection({
         </div>
       </div>
       {error && <p className="warning" role="alert">{error}</p>}
-      {!result ? <p>正在載入畫布…</p> : result.items.length ? (
+      {!result ? <Loading variant="compact">正在載入畫布清單…</Loading> : result.items.length ? (
         <div className={list ? 'cards rows' : 'cards'}>
           {result.items.map((c, i) => (
             <article key={c.id} className="card" title={c.name}>
