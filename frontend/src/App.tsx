@@ -1,4 +1,5 @@
-import KnowledgeLibrary from './knowledge/KnowledgeLibrary'
+import { Loading } from './Loading'
+import { useStudioFeatures } from './catalog/warmEditor'
 import { useEffect, useRef, useState } from 'react'
 import {
   Boxes,
@@ -11,10 +12,9 @@ import {
   Waypoints,
 } from 'lucide-react'
 import { api, errorText, type Canvas, type Session, type Workspace } from './api'
-import Editor from './editor/Editor'
 import { DisplayControls } from './display/DisplayControls'
 import { useDisplayPreferences } from './display/useDisplayPreferences'
-import { CatalogDialog, type Modal } from './catalog/CatalogDialog'
+import type { Modal } from './catalog/CatalogDialog'
 import { CanvasCollection } from './catalog/CanvasCollection'
 import { useListing, type Page } from './paging/useListing'
 
@@ -26,8 +26,8 @@ type Directory = {
   listing?: Page<Canvas>
 }
 
-function route() {
-  return location.hash.slice(1).split('/')
+function route(startedAt = 0) {
+  return { parts: location.hash.slice(1).split('/'), startedAt }
 }
 function go(type: string, id: string) {
   location.hash = type + '/' + id
@@ -47,7 +47,7 @@ export default function App() {
   const user = session?.label || ''
   const display = useDisplayPreferences(session?.storage_key || '')
   const [error, setError] = useState('')
-  const [[type, id, targetNode], setRoute] = useState(route)
+  const [{ parts: [type, id, targetNode], startedAt }, setRoute] = useState(route)
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('updated')
   const [list, setList] = useState(false)
@@ -56,8 +56,17 @@ export default function App() {
   const params = type === 'canvas' && id
     ? new URLSearchParams({ canvas: id })
     : new URLSearchParams({ workspace: ['workspace','knowledge'].includes(type) ? id : '', page: String(page), q: query, sort })
-  const listing = useListing<Directory>('catalog/page?' + params, type === 'canvas' ? 0 : 12000)
+  const isDefault = !type && page === 1 && !query && sort === 'updated'
+  const path = isDefault ? 'catalog/page' : 'catalog/page?' + params
+  const listing = useListing<Directory>(path, type === 'canvas' ? 0 : 12000, true,
+    type !== 'canvas' && query ? 150 : 0)
   const { data: catalog, refresh } = listing
+  const openingCanvas = type === 'canvas'
+  const openingDialog = type === 'knowledge' || !!modal
+  const { features, failed } = useStudioFeatures({
+    openingCanvas, openingDialog,
+    canWarm: !!session && listing.current && !!catalog?.listing?.items.length,
+  })
   const lastWorkspace = useRef('')
   const firstWorkspace = useRef('')
   useEffect(() => {
@@ -68,8 +77,9 @@ export default function App() {
   useEffect(() => {
     void api<Session>('session/login', 'POST').then(setSession).catch(e => setError(errorText(e)))
     const update = () => {
-      const next = route()
-      setRoute(next)
+      const navigation = route(performance.now())
+      const next = navigation.parts
+      setRoute(navigation)
       if (next[0] !== 'canvas' && (next[1] || firstWorkspace.current) !== lastWorkspace.current) {
         setQuery('')
         setPage(1)
@@ -83,21 +93,26 @@ export default function App() {
     if (listing.current && catalog?.listing && catalog.listing.page !== page) setPage(catalog.listing.page)
   }, [listing.current, catalog, page])
   const opened = type === 'canvas' && catalog?.opened?.id === id ? catalog.opened : undefined
-  const workspace = opened
-    ? catalog?.workspaces.find((w) => w.id === opened.workspace)
+  // Keep the originating workspace in the breadcrumb while the card opens.
+  const canvasSpace = opened?.workspace ?? catalog?.listing?.items.find((item) => item.id === id)?.workspace
+  const workspace = openingCanvas
+    ? catalog?.workspaces.find((w) => w.id === canvasSpace)
     : ['workspace','knowledge'].includes(type)
       ? catalog?.workspaces.find((w) => w.id === id)
       : catalog?.workspaces[0]
 
+  const waitingForWorkspace = !catalog || (!listing.current && catalog.workspace !== workspace?.id)
+  const loadFailed = failed || ((openingCanvas || !listing.current) && !!(error || listing.error))
   const badRoute =
     listing.current && !!id && ((['workspace','knowledge'].includes(type) && !workspace) || (type === 'canvas' && !opened))
   function form(action: Modal['action'], item?: Workspace) {
     setModal({ action, item })
   }
-  if (opened && workspace && session)
+  if (opened && workspace && session && features)
     return (
-      <Editor
+      <features.Editor
         key={opened.id}
+        startedAt={startedAt}
         canvas={opened}
         workspace={workspace.name}
         targetNode={targetNode}
@@ -151,18 +166,23 @@ export default function App() {
           <Boxes size={14} /> 工作區 <ChevronRight size={13} />
           {workspace?.name || '總覽'}
         </div>
-        {(error || listing.error) && (
+        {(error || listing.error || failed) && (
           <p className="warning" role="alert">
-            {error || listing.error} <button onClick={() => location.reload()}>重新載入</button>
+            {error || listing.error || '功能載入失敗，請重新載入頁面。'} <button onClick={() => location.reload()}>重新載入</button>
           </p>
         )}
-        {badRoute ? (
+        {openingDialog && !features && !loadFailed && !waitingForWorkspace && !openingCanvas && (
+          <Loading variant="notice">正在載入功能…</Loading>
+        )}
+        {loadFailed ? null : badRoute ? (
           <section className="empty">
             <h1>找不到此項目</h1>
             <button onClick={() => (location.hash = '')}>返回工作區</button>
           </section>
-        ) : !catalog || (type === 'canvas' && !opened) || (!listing.current && catalog.workspace !== workspace?.id) ? (
-          <p>正在載入工作區…</p>
+        ) : openingCanvas ? (
+          <Loading startedAt={startedAt}>正在開啟畫布…</Loading>
+        ) : waitingForWorkspace ? (
+          <Loading startedAt={startedAt}>正在載入工作區…</Loading>
         ) : !workspace ? (
           <section className="empty">
             <span className="emptyIcon">
@@ -192,9 +212,17 @@ export default function App() {
           />
         )}
       </main>
-      {type==='knowledge' && workspace && <KnowledgeLibrary key={workspace.id} identity={session?.storage_key || ''} name={workspace.name} space={workspace.id} close={()=>go('workspace',workspace.id)}/>}
-      {modal && (
-        <CatalogDialog
+      {type === 'knowledge' && workspace && features && (
+        <features.KnowledgeLibrary
+          key={workspace.id}
+          identity={session?.storage_key || ''}
+          name={workspace.name}
+          space={workspace.id}
+          close={() => go('workspace', workspace.id)}
+        />
+      )}
+      {modal && features && (
+        <features.CatalogDialog
           modal={modal}
           workspaces={catalog?.workspaces ?? []}
           workspaceId={workspace?.id || ''}

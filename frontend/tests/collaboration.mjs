@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
 
+import { verifyLoading } from './loading.mjs'
 import { verifySharedOptions } from './shared-options.mjs'
 import { verifyFrameInteractions } from './frame-interactions.mjs'
 import { verifyGroupMove } from './group-move.mjs'
@@ -35,6 +36,7 @@ try {
   await alice.getByRole('textbox', { name: '名稱', exact: true }).fill('協作測試')
   await alice.getByRole('dialog').getByRole('button', { name: '建立畫布' }).click()
   await alice.waitForURL('**/#canvas/*')
+  await verifyLoading(browser, origin)
   await bob.goto(alice.url())
   const a = alice.frameLocator('iframe'),
     b = bob.frameLocator('iframe')

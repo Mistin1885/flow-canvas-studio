@@ -1,3 +1,4 @@
+import { Loading } from '../Loading'
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Search, X, FileText, Plus, BookMarked, FolderOpen, Share2 } from 'lucide-react'
 import { useKnowledgeLibrary } from './useKnowledgeLibrary'
@@ -112,7 +113,7 @@ export default function KnowledgeLibrary({
       </header>
       {error && (
         <p role="alert" className="warning">
-          {error} <button onClick={() => reload((n) => n + 1)}>重新讀取</button>
+          {error} <button onClick={() => { setError(''); reload((n) => n + 1) }}>重新讀取</button>
         </p>
       )}
       <div className="kbGrid">
@@ -294,9 +295,9 @@ export default function KnowledgeLibrary({
                 </aside>
               )}
             </div>
-          ) : (
-            <p>{lib ? '新增第一篇條目，或從其他工作區分享條目到這裡。' : '載入中…'}</p>
-          )}
+          ) : lib ? (
+            <p>新增第一篇條目，或從其他工作區分享條目到這裡。</p>
+          ) : !error && <Loading variant="compact">正在載入知識庫…</Loading>}
         </main>
       </div>
     </dialog>

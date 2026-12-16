@@ -5,6 +5,7 @@ import json
 from collections import defaultdict
 from contextlib import asynccontextmanager, AsyncExitStack
 import os
+import re
 from pathlib import Path
 import time
 from urllib.parse import quote
@@ -39,21 +40,32 @@ async def lifespan(app):
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 rooms = defaultdict(Room)
+# Only build-fingerprinted application code can be reused without revalidation.
+VERSIONED_ASSET = re.compile(r"/(?:assets/[\w.-]+-[\w-]{8}|workbench/(?:runtime|workbench)-[0-9a-f]{16})\.(?:js|css)")
 
 
 @app.middleware("http")
 async def auth(request: Request, call_next):
     if request.method == "GET" and request.url.path == "/healthz":
         return await call_next(request)
+    start = time.perf_counter()
     try:
         request.state.user = await run_in_threadpool(authenticate, request)
     except HTTPException as exc:
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    authenticated = time.perf_counter()
     response = await call_next(request)
     token = getattr(request.state, "new_local_token", None)
     if token and request.url.path in ("/", "/admin", "/admin/", "/api/session", "/api/session/login"):
         response.set_cookie("flow_local_identity", token, httponly=True, samesite="strict", max_age=31536000)
-    response.headers["Cache-Control"] = "private, no-store"
+    if request.method in ("GET", "HEAD") and response.status_code == 200 and VERSIONED_ASSET.fullmatch(request.url.path):
+        response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
+    else:
+        response.headers["Cache-Control"] = "private, no-store"
+    if request.url.path in ("/", "/api/catalog/page", "/api/session/login"):
+        response.headers["Server-Timing"] = (
+            f"auth;dur={(authenticated - start) * 1000:.1f}, app;dur={(time.perf_counter() - authenticated) * 1000:.1f}"
+        )
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     return response

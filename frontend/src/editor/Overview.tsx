@@ -1,3 +1,4 @@
+import { Loading } from '../Loading'
 import { overviewLabel } from './OverviewBadges'
 import { useEffect, useState } from 'react'
 import { ReactFlow, Controls, Background, Position, type Node } from '@xyflow/react'
@@ -54,7 +55,7 @@ export default function Overview({
     }
   }, [graph, scale])
   if (error) return <p role="alert">{error}</p>
-  if (!nodes) return <p>正在排列節點…</p>
+  if (!nodes) return <Loading variant="compact">正在排列節點…</Loading>
   if (!nodes.length) return <p>新增節點後即可查看全圖。</p>
   return (
     <ReactFlow
