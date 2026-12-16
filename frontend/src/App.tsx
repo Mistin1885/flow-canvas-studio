@@ -1,4 +1,4 @@
-import KnowledgeLibrary from './knowledge/KnowledgeLibrary'
+import { useStudioFeatures } from './catalog/warmEditor'
 import { useEffect, useRef, useState } from 'react'
 import {
   Boxes,
@@ -11,10 +11,9 @@ import {
   Waypoints,
 } from 'lucide-react'
 import { api, errorText, type Canvas, type Session, type Workspace } from './api'
-import Editor from './editor/Editor'
 import { DisplayControls } from './display/DisplayControls'
 import { useDisplayPreferences } from './display/useDisplayPreferences'
-import { CatalogDialog, type Modal } from './catalog/CatalogDialog'
+import type { Modal } from './catalog/CatalogDialog'
 import { CanvasCollection } from './catalog/CanvasCollection'
 import { useListing, type Page } from './paging/useListing'
 
@@ -56,8 +55,17 @@ export default function App() {
   const params = type === 'canvas' && id
     ? new URLSearchParams({ canvas: id })
     : new URLSearchParams({ workspace: ['workspace','knowledge'].includes(type) ? id : '', page: String(page), q: query, sort })
-  const listing = useListing<Directory>('catalog/page?' + params, type === 'canvas' ? 0 : 12000)
+  const isDefault = !type && page === 1 && !query && sort === 'updated'
+  const path = isDefault ? 'catalog/page' : 'catalog/page?' + params
+  const listing = useListing<Directory>(path, type === 'canvas' ? 0 : 12000, true,
+    type !== 'canvas' && query ? 150 : 0)
   const { data: catalog, refresh } = listing
+  const openingCanvas = type === 'canvas'
+  const openingDialog = type === 'knowledge' || !!modal
+  const { features, failed } = useStudioFeatures({
+    openingCanvas, openingDialog,
+    canWarm: !!session && listing.current && !!catalog?.listing?.items.length,
+  })
   const lastWorkspace = useRef('')
   const firstWorkspace = useRef('')
   useEffect(() => {
@@ -94,9 +102,9 @@ export default function App() {
   function form(action: Modal['action'], item?: Workspace) {
     setModal({ action, item })
   }
-  if (opened && workspace && session)
+  if (opened && workspace && session && features)
     return (
-      <Editor
+      <features.Editor
         key={opened.id}
         canvas={opened}
         workspace={workspace.name}
@@ -151,17 +159,20 @@ export default function App() {
           <Boxes size={14} /> 工作區 <ChevronRight size={13} />
           {workspace?.name || '總覽'}
         </div>
-        {(error || listing.error) && (
+        {(error || listing.error || failed) && (
           <p className="warning" role="alert">
-            {error || listing.error} <button onClick={() => location.reload()}>重新載入</button>
+            {error || listing.error || '功能載入失敗，請重新載入頁面。'} <button onClick={() => location.reload()}>重新載入</button>
           </p>
         )}
-        {badRoute ? (
+        {openingDialog && !features && !failed && <p role="status">正在載入…</p>}
+        {failed ? null : badRoute ? (
           <section className="empty">
             <h1>找不到此項目</h1>
             <button onClick={() => (location.hash = '')}>返回工作區</button>
           </section>
-        ) : !catalog || (type === 'canvas' && !opened) || (!listing.current && catalog.workspace !== workspace?.id) ? (
+        ) : type === 'canvas' ? (
+          <p role="status">正在載入畫布…</p>
+        ) : !catalog || (!listing.current && catalog.workspace !== workspace?.id) ? (
           <p>正在載入工作區…</p>
         ) : !workspace ? (
           <section className="empty">
@@ -192,9 +203,17 @@ export default function App() {
           />
         )}
       </main>
-      {type==='knowledge' && workspace && <KnowledgeLibrary key={workspace.id} identity={session?.storage_key || ''} name={workspace.name} space={workspace.id} close={()=>go('workspace',workspace.id)}/>}
-      {modal && (
-        <CatalogDialog
+      {type === 'knowledge' && workspace && features && (
+        <features.KnowledgeLibrary
+          key={workspace.id}
+          identity={session?.storage_key || ''}
+          name={workspace.name}
+          space={workspace.id}
+          close={() => go('workspace', workspace.id)}
+        />
+      )}
+      {modal && features && (
+        <features.CatalogDialog
           modal={modal}
           workspaces={catalog?.workspaces ?? []}
           workspaceId={workspace?.id || ''}

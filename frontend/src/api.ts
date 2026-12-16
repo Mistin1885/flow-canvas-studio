@@ -30,8 +30,20 @@ export class ApiError extends Error {
   }
 }
 
+declare global {
+  interface Window {
+    initialDirectory?: Promise<Response | undefined>
+  }
+}
+
 export async function api<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch('/api/' + path, {
+  let early: Response | undefined
+  if (method === 'GET' && (path === 'catalog/page' || path.startsWith('catalog/page?'))) {
+    const initial = window.initialDirectory
+    delete window.initialDirectory
+    if (path === 'catalog/page' && initial) early = await initial
+  }
+  const response = early ?? await fetch('/api/' + path, {
     signal,
     method,
     headers: body === undefined ? {} : { 'Content-Type': 'application/json' },

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { build } from 'vite'
@@ -49,15 +50,28 @@ async function compileWorkbench(root) {
 
 export function workbenchPlugin() {
   let root
+  let hints = []
   return {
     name: 'flow-workbench',
     configResolved(config) {
       root = config.root
     },
     async generateBundle() {
-      for (const [fileName, source] of await compileWorkbench(root)) {
+      const assets = await compileWorkbench(root)
+      let html = assets.get('workbench.html')
+      hints = []
+      for (const [path, source] of assets) {
+        if (path === 'workbench.html') continue
+        const hash = createHash('sha256').update(source).digest('hex').slice(0, 16)
+        const fileName = path.replace(/\.(js|css)$/, '-' + hash + '.$1')
+        html = html.replace('./' + path, './' + fileName)
         this.emitFile({ type: 'asset', fileName, source })
+        hints.push({ tag: 'meta', attrs: { name: 'workbench-asset', content: '/' + fileName } })
       }
+      this.emitFile({ type: 'asset', fileName: 'workbench.html', source: html })
+    },
+    transformIndexHtml() {
+      return hints
     },
     configureServer(server) {
       let compiled
