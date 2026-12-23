@@ -2,9 +2,14 @@ import { isFrameNode } from '../graph/nodeTypes.js'
 import { sheetInGraph } from '../graph/nodeSheet.js'
 
 export const foldedFrames = new Set()
-export function hiddenFrameMembers(graph, folded = foldedFrames) {
+export function hiddenFrameMembers(graph, folded = foldedFrames, visibleNodes) {
   const hidden = new Set()
   const pending = [...folded]
+  // A member can be a separate branch root. Its frame must still be visible.
+  // Keep this derived state separate from the user's own frame toggles.
+  if (visibleNodes) for (const node of Object.values(graph.nodes)) {
+    if (isFrameNode(node) && node.frameMembers?.length && !visibleNodes.has(node.id)) pending.push(node.id)
+  }
   const visited = new Set()
   for (const id of pending) {
     if (visited.has(id)) continue
@@ -27,10 +32,4 @@ export function hiddenFrameMembers(graph, folded = foldedFrames) {
     }
   }
   return hidden
-}
-
-export function revealFrameMember(graph, id) {
-  for (const frame of foldedFrames) {
-    if (!graph.nodes[frame] || hiddenFrameMembers(graph, new Set([frame])).has(id)) foldedFrames.delete(frame)
-  }
 }

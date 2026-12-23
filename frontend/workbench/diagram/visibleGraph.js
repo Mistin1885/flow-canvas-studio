@@ -1,4 +1,5 @@
-import { revealFrameMember } from '../frames/folding.js'
+import { foldedFrames } from '../frames/folding.js'
+import { isFrameNode } from '../graph/nodeTypes.js'
 import { sheetInGraph } from '../graph/nodeSheet.js'
 import { categoryTags, legendState, unmappedTag } from '../categories/model.js'
 import { graphModel, outgoing } from '../graph/model.js'
@@ -93,17 +94,23 @@ export function expandFlowMembers(flow) {
   openDescendants(index.roots.get(flow.id) || [])
 }
 
-export function revealNode(id) {
-  revealFrameMember(graphModel.document, id)
-  const seen = new Set()
-  while (!diagramState.instanceMap.has(id) && !seen.has(id)) {
-    seen.add(id)
+export function revealNode(target) {
+  // Search and return jumps must also open the branch leading to each enclosing frame.
+  const pending = new Set([target])
+  const frames = Object.values(graphModel.nodes).filter(n => isFrameNode(n) && n.frameMembers?.length)
+  for (const id of pending) {
+    if (diagramState.instanceMap.has(id)) continue
+    for (const frame of frames) {
+      if (!frame.frameMembers.includes(id)) continue
+      foldedFrames.delete(frame.id)
+      pending.add(frame.id)
+    }
     revealBranch(id, index, foldedNodes)
     const scope = sheetFor(id)
     const flow = graphModel.document.subflows?.find(s => s.id === scope)
-    if (!flow || scope === 'project') break
+    if (!flow || scope === 'project') continue
     expandedFlows.add(flow.id)
-    id = flow.parent
+    pending.add(flow.parent)
   }
 }
 

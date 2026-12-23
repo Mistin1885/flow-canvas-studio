@@ -42,3 +42,22 @@ test('line style preserves legacy dashed data and round trips all three styles',
     assert.deepEqual(edge.wireLayout,{start:'left'})
   }
 })
+
+test('folding a branch hides detached frame members until a path to the frame reopens', () => {
+  const nodes = [{id:'P'}, {id:'Q'}, {id:'F',type:'frame',frameMembers:['A','B']},
+    {id:'A'}, {id:'B',type:'return',jumpTo:'P'}, {id:'outside'}]
+  const graph = {nodes:Object.fromEntries(nodes.map(n => [n.id,n]))}
+  const edges = ['P','Q'].map(from => ({from,to:'F',kind:'next'}))
+  const index = branchIndex(nodes, edges, () => 'project', [])
+  const manual = new Set()
+  function hidden(folded) {
+    const visible = walkBranches(index.roots.get('project'), index.children, new Set(folded))
+    return [...hiddenFrameMembers(graph, manual, visible)].sort()
+  }
+  assert.deepEqual(hidden(['P','Q']), ['A','B'])
+  assert.deepEqual(hidden(['P']), [])
+  assert.equal(manual.size, 0)
+  manual.add('F')
+  assert.deepEqual(hidden(['P','Q']), ['A','B'])
+  assert.deepEqual(hidden([]), ['A','B'])
+})
