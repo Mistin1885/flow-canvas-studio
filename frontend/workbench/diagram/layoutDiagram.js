@@ -1,4 +1,4 @@
-import { hiddenFrameMembers } from '../frames/folding.js'
+import { foldedFrames, hiddenFrameMembers } from '../frames/folding.js'
 import { diagramState } from './state.js'
 import { expandedFlows, visibleGraph } from './visibleGraph.js'
 import { sizeReadableNodes } from '../layout/nodeSize.js'
@@ -71,7 +71,7 @@ export function layoutDiagram() {
     link.points = routedPoints(link.geometry)
   }
   diagramState.layoutInstances = [...diagramState.instances]
-  const hidden = hiddenFrameMembers(graphModel.document)
+  const hidden = hiddenFrameMembers(graphModel.document, foldedFrames, diagramState.instanceMap)
   diagramState.instances = diagramState.instances.filter(i => !hidden.has(i.id))
   for (const id of hidden) diagramState.instanceMap.delete(id)
   diagramState.graphLinks = diagramState.graphLinks.filter(l => !hidden.has(l.from.id) && !hidden.has(l.to.id))
